@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#120f26">
+<meta name="description" content="Lumen: Palabra y oración católica, con lectura en voz alta y guía para meditar.">
+<title>Lumen · Palabra y oración</title>
+<meta name="claude:search" content="Lumen es una página católica de Palabra y oración. Permite buscar pasajes bíblicos por tema, rezar oraciones y el Rosario, ver el calendario litúrgico y escuchar todo en voz alta con una guía. Tiene un diseño nocturno con un rosetón dorado y morado.">
+<style>
+:root{--ink:#120f26;--ink2:#1e1743;--gold:#e3b95f;--gold2:#f3d99b;--ivory:#f6eddb;--mute:#b9afd1;--card:rgba(255,255,255,.065);--line:rgba(227,185,95,.28);--serif:"Iowan Old Style",Palatino,Georgia,serif;--fs:1.08rem}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ivory);background:radial-gradient(100% 55% at 50% -8%,#3b2a7a,transparent 60%),linear-gradient(180deg,var(--ink2),var(--ink))}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.app{height:100%;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:center;padding:max(10px,env(safe-area-inset-top)) 14px 8px;border-bottom:1px solid var(--line)}
+.brand{display:flex;gap:10px;align-items:center}
+.cr{font-size:1.5rem;color:var(--gold)}
+.brand b{font:600 1.25rem var(--serif);letter-spacing:.14em;display:block;line-height:1}
+.brand small{font-size:.72rem;color:var(--mute)}
+.hb{display:flex;gap:8px}
+.hb button{position:relative;min-width:42px;height:42px;border-radius:50%;border:1px solid var(--line);background:var(--card);font-size:.95rem}
+.hb i{position:absolute;top:-4px;right:-4px;background:var(--gold);color:#2a1d05;font:700 .68rem system-ui;border-radius:99px;padding:2px 6px}
+main{flex:1;position:relative;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;padding:14px 16px 28px;opacity:0;visibility:hidden;transform:translateY(12px);transition:opacity .35s,transform .35s,visibility 0s .35s;-webkit-overflow-scrolling:touch}
+.view.on{opacity:1;visibility:visible;transform:none;transition:opacity .35s,transform .35s}
+.view.chat{display:flex;flex-direction:column;overflow:hidden;padding-bottom:10px}
+h1,h2,h3{font-family:var(--serif);font-weight:500}
+h2{font-size:1.5rem;color:var(--gold2);margin-bottom:4px}
+.lead{color:var(--mute);font-size:.9rem;line-height:1.5;margin-bottom:12px}
+.sec{font-size:1.05rem;color:var(--gold);margin:18px 0 8px}
+/* Inicio */
+.hero{text-align:center;padding-top:4px}
+.roseW{position:relative;width:min(56vw,200px);aspect-ratio:1;margin:2px auto 12px;filter:drop-shadow(0 0 22px rgba(227,185,95,.32))}
+.rose{position:absolute;inset:0;border-radius:50%;background:repeating-conic-gradient(rgba(227,185,95,.6) 0 7.5deg,rgba(126,92,224,.5) 7.5deg 15deg,rgba(214,76,98,.45) 15deg 22.5deg,rgba(60,120,220,.45) 22.5deg 30deg);-webkit-mask:radial-gradient(circle,#000 0 36%,transparent 37% 43%,#000 44% 100%);mask:radial-gradient(circle,#000 0 36%,transparent 37% 43%,#000 44% 100%);animation:spin 140s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.cr2{position:absolute;inset:0;display:grid;place-items:center;font-size:2.2rem;color:var(--gold2)}
+.hero h1{font-size:clamp(1.7rem,8vw,2.2rem);color:var(--gold2)}
+.date{color:var(--mute);font-size:.88rem;margin-top:4px;text-transform:capitalize}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tiles button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 12px;text-align:left;display:flex;flex-direction:column;gap:4px;transition:transform .15s}
+.tiles button:active,.ab:active,.wide:active{transform:scale(.96)}
+.tiles b{font-weight:600;font-size:.95rem}
+.tiles span{font-size:.78rem;color:var(--mute)}
+.wide{width:100%;margin-top:12px;padding:13px;border-radius:999px;border:1px solid var(--gold);background:linear-gradient(135deg,rgba(227,185,95,.2),rgba(227,185,95,.06));color:var(--gold2);font-weight:600}
+.foot{margin-top:16px;font-size:.74rem;line-height:1.5;color:var(--mute);text-align:center}
+/* Tarjetas */
+.vcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+.vcard.big{border-color:var(--gold);box-shadow:0 0 30px rgba(227,185,95,.1)}
+.ref{color:var(--gold);font-weight:600;font-size:.92rem}
+.tag{font-size:.68rem;color:var(--mute);margin-left:8px;font-weight:400}
+.txt{font-family:var(--serif);font-size:var(--fs);line-height:1.68;margin:8px 0 12px}
+.big .txt{font-size:calc(var(--fs) + .12rem)}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.ab{border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 13px;font-size:.82rem;transition:transform .15s}
+.ab.on{background:rgba(227,185,95,.18);border-color:var(--gold);color:var(--gold2)}
+/* Biblia */
+#q{width:100%;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:var(--ivory);font-size:1rem;margin-bottom:10px}
+#q::placeholder{color:var(--mute)}
+.chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:8px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;border:1px solid var(--line);background:transparent;border-radius:999px;padding:7px 14px;font-size:.84rem;color:var(--mute)}
+.chip.on{background:var(--gold);color:#2a1d05;border-color:var(--gold);font-weight:600}
+.cnt{font-size:.8rem;color:var(--mute);margin:4px 0 10px}
+/* Enseñanzas */
+details{background:var(--card);border:1px solid var(--line);border-radius:16px;margin-bottom:10px;overflow:hidden}
+summary{padding:14px 16px;font:500 1.02rem var(--serif);list-style:none;display:flex;justify-content:space-between;color:var(--gold2)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--gold);font-size:1.2rem}
+details[open] summary::after{content:"–"}
+.dbody{padding:0 16px 14px;font-size:.93rem;line-height:1.6}
+.dbody ol,.dbody ul{padding-left:20px;margin:6px 0 10px}
+.dbody li{margin-bottom:5px}
+.dbody h4{color:var(--gold);font:600 .9rem var(--serif);margin:8px 0 2px}
+/* Guía */
+.gtop{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+#msgs{flex:1;overflow-y:auto;padding:6px 0}
+.msg{max-width:94%;margin:8px 0;line-height:1.5;font-size:.95rem;animation:pop .35s ease}
+@keyframes pop{from{opacity:0;transform:translateY(8px)}}
+.me{margin-left:auto;width:fit-content;background:var(--gold);color:#2a1d05;padding:9px 14px;border-radius:16px 16px 4px 16px}
+.bot{background:var(--card);border:1px solid var(--line);border-radius:16px 16px 16px 4px;padding:12px}
+.bot .vcard{background:none;border:0;padding:0;margin:8px 0 0}
+.bot .refl{color:var(--mute);font-size:.88rem;margin-top:8px}
+.ibar{display:flex;gap:8px;padding-top:8px;align-items:center}
+.ibar input{flex:1;min-width:0;padding:12px 16px;border-radius:999px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ivory);font-size:1rem}
+.rb{width:46px;height:46px;flex:none;border-radius:50%;border:1px solid var(--gold);background:var(--card);font-size:1.15rem}
+.rb.send{background:var(--gold);color:#2a1d05;font-weight:700}
+.rb.on{animation:pulse 1s infinite;background:rgba(214,76,98,.4)}
+@keyframes pulse{50%{box-shadow:0 0 0 10px rgba(214,76,98,.0),0 0 0 4px rgba(214,76,98,.5)}}
+.bigno{font:600 3.2rem var(--serif);color:var(--gold2);text-align:center;margin:6px 0 12px;line-height:1}
+.bigno small{font-size:1.1rem;color:var(--mute)}
+.sil{font:600 2.4rem var(--serif);text-align:center;color:var(--gold2);margin:4px 0 8px}
+.streak{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.streak b{color:var(--gold2)}
+#dtxt{width:100%;min-height:6em;resize:none;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--ivory);font:1rem/1.5 system-ui,sans-serif;margin-bottom:10px}
+#dtxt::placeholder{color:var(--mute)}
+.lit{display:flex;gap:14px;align-items:center}
+.ldot{width:22px;height:22px;border-radius:50%;flex:none;border:2px solid var(--gold);box-shadow:0 0 14px rgba(227,185,95,.3)}
+/* Navegación */
+#tabs{display:grid;grid-template-columns:repeat(5,1fr);border-top:1px solid var(--line);background:rgba(18,15,38,.94);padding-bottom:env(safe-area-inset-bottom)}
+#tabs button{background:none;border:0;padding:8px 0 7px;font-size:.68rem;color:var(--mute);position:relative;display:flex;flex-direction:column;align-items:center;gap:2px}
+#tabs span{font-size:1.25rem;line-height:1}
+#tabs .on{color:var(--gold)}
+#tabs .on::before{content:"";position:absolute;top:0;left:30%;right:30%;height:2px;background:var(--gold);border-radius:2px}
+#toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--gold);color:#2a1d05;padding:10px 18px;border-radius:999px;font-size:.88rem;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:20;max-width:88%;text-align:center}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div class="brand"><span class="cr">✝</span><div><b>LUMEN</b><small>Palabra y oración</small></div></div>
+    <div class="hb"><button id="fs" aria-label="Cambiar tamaño de letra">Aa</button><button id="favTop" aria-label="Ver guardados">♥<i id="badge" hidden>0</i></button></div>
+  </header>
+  <main>
+    <section class="view on" id="v-home"></section>
+    <section class="view" id="v-bible">
+      <h2>La Biblia</h2><p class="lead">Busca por tema, libro o palabra.</p>
+      <input id="q" type="search" placeholder="Paz, Salmo 23, amor…" aria-label="Buscar">
+      <div class="chips" id="tchips"></div><div class="chips" id="thchips"></div>
+      <p class="cnt" id="cnt"></p><div id="plist"></div>
+    </section>
+    <section class="view" id="v-pray">
+      <h2>Oraciones</h2><p class="lead">Reza a tu ritmo o escucha cada oración en voz alta.</p>
+      <h3 class="sec" style="margin-top:6px">Misterios del Rosario</h3><div id="mys"></div>
+      <h3 class="sec">Contador del Rosario</h3><div id="rosary"></div>
+      <h3 class="sec">Oraciones para cada momento</h3><div id="moments"></div>
+      <h3 class="sec">Momento de silencio</h3><div id="silence"></div>
+      <h3 class="sec">Oraciones de siempre</h3><div id="prayers"></div>
+    </section>
+    <section class="view" id="v-learn">
+      <h2>Enseñanzas</h2><p class="lead">Lo esencial de la fe católica, en palabras sencillas.</p><div id="learn"></div>
+    </section>
+    <section class="view chat" id="v-guide">
+      <div class="gtop"><div><h2>Guía de voz</h2><p class="lead" style="margin:0 0 6px">Cuéntame cómo te sientes o pide un pasaje.</p></div><button class="ab on" id="voiceSw">🔈 Voz: sí</button></div>
+      <div class="chips" id="gchips"></div>
+      <div id="msgs"></div>
+      <div class="ibar"><button class="rb" id="mic" aria-label="Hablar">🎙️</button><input id="gin" placeholder="Escribe o toca el micrófono" aria-label="Mensaje"><button class="rb send" id="send" aria-label="Enviar">➤</button></div>
+    </section>
+    <section class="view" id="v-saved"></section>
+    <section class="view" id="v-diary"></section>
+  </main>
+  <nav id="tabs">
+    <button data-tab="home" class="on"><span>🏠</span>Inicio</button>
+    <button data-tab="bible"><span>📖</span>Biblia</button>
+    <button data-tab="pray"><span>📿</span>Orar</button>
+    <button data-tab="learn"><span>🕊️</span>Aprender</button>
+    <button data-tab="guide"><span>🎙️</span>Guía</button>
+  </nav>
+</div>
+<div id="toast" role="status"></div>
+
+<script>
+"use strict";
+/* ========== 1. DATOS (edita o amplía aquí) ========== */
+/* [referencia, testamento (AT/NT/DC), temas, texto] */
+const PASSAGES = [
+["Deuteronomio 31:6","AT","miedo fortaleza","Esforzaos y cobrad ánimo; no temáis, ni tengáis miedo de ellos, porque Jehová tu Dios es el que va contigo; no te dejará, ni te desamparará."],
+["Josué 1:9","AT","miedo fortaleza","Mira que te mando que te esfuerces y seas valiente; no temas ni desmayes, porque Jehová tu Dios estará contigo en dondequiera que vayas."],
+["Salmo 23:1-6","AT","paz miedo guia","Jehová es mi pastor; nada me faltará. En lugares de delicados pastos me hará yacer; junto a aguas de reposo me pastoreará. Confortará mi alma; me guiará por sendas de justicia por amor de su nombre. Aunque ande en valle de sombra de muerte, no temeré mal alguno, porque tú estarás conmigo; tu vara y tu cayado me infundirán aliento. Ciertamente el bien y la misericordia me seguirán todos los días de mi vida, y en la casa de Jehová moraré por largos días."],
+["Salmo 27:1","AT","miedo fe","Jehová es mi luz y mi salvación; ¿de quién temeré? Jehová es la fortaleza de mi vida; ¿de quién he de atemorizarme?"],
+["Salmo 34:18","AT","tristeza","Cercano está Jehová a los quebrantados de corazón; y salva a los contritos de espíritu."],
+["Salmo 46:1,10","AT","paz miedo","Dios es nuestro amparo y fortaleza, nuestro pronto auxilio en las tribulaciones. Estad quietos, y conoced que yo soy Dios."],
+["Salmo 51:10-12","AT","perdon","Crea en mí, oh Dios, un corazón limpio, y renueva un espíritu recto dentro de mí. No me eches de delante de ti, y no quites de mí tu santo Espíritu. Vuélveme el gozo de tu salvación, y espíritu noble me sustente."],
+["Salmo 91:1-2","AT","miedo fe","El que habita al abrigo del Altísimo morará bajo la sombra del Omnipotente. Diré yo a Jehová: Esperanza mía, y castillo mío; mi Dios, en quien confiaré."],
+["Salmo 118:24","AT","gratitud","Este es el día que hizo Jehová; nos gozaremos y alegraremos en él."],
+["Salmo 119:105","AT","guia","Lámpara es a mis pies tu palabra, y lumbrera a mi camino."],
+["Salmo 121:1-4","AT","miedo fortaleza","Alzaré mis ojos a los montes; ¿de dónde vendrá mi socorro? Mi socorro viene de Jehová, que hizo los cielos y la tierra. No dará tu pie al resbaladero, ni se dormirá el que te guarda. He aquí, no se adormecerá ni dormirá el que guarda a Israel."],
+["Proverbios 3:5-6","AT","guia fe","Fíate de Jehová de todo tu corazón, y no te apoyes en tu propia prudencia. Reconócelo en todos tus caminos, y él enderezará tus veredas."],
+["Isaías 7:14","AT","adviento","Por tanto, el Señor mismo os dará señal: He aquí que la virgen concebirá, y dará a luz un hijo, y llamará su nombre Emanuel."],
+["Isaías 9:6","AT","adviento esperanza","Porque un niño nos es nacido, hijo nos es dado, y el principado sobre su hombro; y se llamará su nombre Admirable, Consejero, Dios Fuerte, Padre Eterno, Príncipe de Paz."],
+["Isaías 40:31","AT","fortaleza esperanza","Pero los que esperan a Jehová tendrán nuevas fuerzas; levantarán alas como las águilas; correrán, y no se cansarán; caminarán, y no se fatigarán."],
+["Isaías 41:10","AT","miedo fortaleza","No temas, porque yo estoy contigo; no desmayes, porque yo soy tu Dios que te esfuerzo; siempre te ayudaré, siempre te sustentaré con la diestra de mi justicia."],
+["Jeremías 29:11","AT","esperanza guia","Porque yo sé los pensamientos que tengo acerca de vosotros, dice Jehová, pensamientos de paz, y no de mal, para daros el fin que esperáis."],
+["Sabiduría 3:1-3","DC","difuntos tristeza esperanza","Las almas de los justos están en las manos de Dios, y ningún tormento los alcanzará. A los ojos de los insensatos parecían muertos, pero ellos están en paz."],
+["Sirácida 6:14","DC","amor","Un amigo fiel es una protección segura; quien lo encuentra, ha encontrado un tesoro."],
+["2 Macabeos 12:45","DC","difuntos","Es santo y saludable el pensamiento de orar por los difuntos, para que sean liberados de sus pecados."],
+["Mateo 5:3-10","NT","paz tristeza misericordia","Bienaventurados los pobres en espíritu, porque de ellos es el reino de los cielos. Bienaventurados los que lloran, porque ellos recibirán consolación. Bienaventurados los mansos, porque ellos recibirán la tierra por heredad. Bienaventurados los que tienen hambre y sed de justicia, porque ellos serán saciados. Bienaventurados los misericordiosos, porque ellos alcanzarán misericordia. Bienaventurados los de limpio corazón, porque ellos verán a Dios. Bienaventurados los pacificadores, porque ellos serán llamados hijos de Dios. Bienaventurados los que padecen persecución por causa de la justicia, porque de ellos es el reino de los cielos."],
+["Mateo 6:33-34","NT","paz miedo","Mas buscad primeramente el reino de Dios y su justicia, y todas estas cosas os serán añadidas. Así que, no os afanéis por el día de mañana, porque el día de mañana traerá su afán. Basta a cada día su propio mal."],
+["Mateo 7:7-8","NT","fe","Pedid, y se os dará; buscad, y hallaréis; llamad, y se os abrirá. Porque todo aquel que pide, recibe; y el que busca, halla; y al que llama, se le abrirá."],
+["Mateo 11:28-30","NT","tristeza paz","Venid a mí todos los que estáis trabajados y cargados, y yo os haré descansar. Llevad mi yugo sobre vosotros, y aprended de mí, que soy manso y humilde de corazón; y hallaréis descanso para vuestras almas; porque mi yugo es fácil, y ligera mi carga."],
+["Mateo 16:18","NT","fe","Y yo también te digo, que tú eres Pedro, y sobre esta roca edificaré mi iglesia; y las puertas del Hades no prevalecerán contra ella."],
+["Mateo 22:37-39","NT","amor","Jesús le dijo: Amarás al Señor tu Dios con todo tu corazón, y con toda tu alma, y con toda tu mente. Este es el primero y grande mandamiento. Y el segundo es semejante: Amarás a tu prójimo como a ti mismo."],
+["Mateo 28:19-20","NT","fe guia","Por tanto, id, y haced discípulos a todas las naciones, bautizándolos en el nombre del Padre, y del Hijo, y del Espíritu Santo; enseñándoles que guarden todas las cosas que os he mandado; y he aquí yo estoy con vosotros todos los días, hasta el fin del mundo. Amén."],
+["Lucas 1:28,42","NT","gratitud adviento","Y entrando el ángel donde ella estaba, dijo: Salve, muy favorecida! El Señor es contigo; bendita tú entre las mujeres. Y exclamó a gran voz, y dijo: Bendita tú entre las mujeres, y bendito el fruto de tu vientre."],
+["Lucas 1:46-49","NT","gratitud adviento","Engrandece mi alma al Señor; y mi espíritu se regocija en Dios mi Salvador. Porque ha mirado la bajeza de su sierva; pues he aquí, desde ahora me dirán bienaventurada todas las generaciones. Porque me ha hecho grandes cosas el Poderoso; santo es su nombre."],
+["Lucas 2:10-11","NT","adviento esperanza","Pero el ángel les dijo: No temáis; porque he aquí os doy nuevas de gran gozo, que será para todo el pueblo: que os ha nacido hoy, en la ciudad de David, un Salvador, que es Cristo el Señor."],
+["Lucas 15:20","NT","perdon misericordia amor","Y levantándose, vino a su padre. Y cuando aún estaba lejos, lo vio su padre, y fue movido a misericordia, y corrió, y se echó sobre su cuello, y le besó."],
+["Juan 1:1,14","NT","adviento fe","En el principio era el Verbo, y el Verbo era con Dios, y el Verbo era Dios. Y aquel Verbo fue hecho carne, y habitó entre nosotros, lleno de gracia y de verdad."],
+["Juan 3:16-17","NT","amor esperanza","Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito, para que todo aquel que en él cree, no se pierda, mas tenga vida eterna. Porque no envió Dios a su Hijo al mundo para condenar al mundo, sino para que el mundo sea salvo por él."],
+["Juan 6:35,51","NT","fe","Jesús les dijo: Yo soy el pan de vida; el que a mí viene, nunca tendrá hambre; y el que en mí cree, no tendrá sed jamás. Yo soy el pan vivo que descendió del cielo; si alguno comiere de este pan, vivirá para siempre; y el pan que yo daré es mi carne, la cual yo daré por la vida del mundo."],
+["Juan 11:25-26","NT","esperanza tristeza difuntos","Le dijo Jesús: Yo soy la resurrección y la vida; el que cree en mí, aunque esté muerto, vivirá. Y todo aquel que vive y cree en mí, no morirá eternamente."],
+["Juan 14:6,27","NT","paz guia","Jesús le dijo: Yo soy el camino, y la verdad, y la vida; nadie viene al Padre, sino por mí. La paz os dejo, mi paz os doy; yo no os la doy como el mundo la da. No se turbe vuestro corazón, ni tenga miedo."],
+["Juan 15:12-13","NT","amor","Este es mi mandamiento: Que os améis unos a otros, como yo os he amado. Nadie tiene mayor amor que este, que uno ponga su vida por sus amigos."],
+["Romanos 8:28,38-39","NT","esperanza amor tristeza","Y sabemos que a los que aman a Dios, todas las cosas les ayudan a bien, esto es, a los que conforme a su propósito son llamados. Por lo cual estoy seguro de que ni la muerte, ni la vida, ni ángeles, ni principados, ni potestades, ni lo presente, ni lo por venir, ni lo alto, ni lo profundo, ni ninguna otra cosa creada nos podrá separar del amor de Dios, que es en Cristo Jesús Señor nuestro."],
+["1 Corintios 13:4-7,13","NT","amor","El amor es sufrido, es benigno; el amor no tiene envidia, el amor no es jactancioso, no se envanece; no hace nada indebido, no busca lo suyo, no se irrita, no guarda rencor; no se goza de la injusticia, mas se goza de la verdad. Todo lo sufre, todo lo cree, todo lo espera, todo lo soporta. Ahora, pues, permanecen la fe, la esperanza y el amor, estos tres; pero el mayor de ellos es el amor."],
+["Gálatas 5:22-23","NT","paz","Mas el fruto del Espíritu es amor, gozo, paz, paciencia, benignidad, bondad, fe, mansedumbre, templanza; contra tales cosas no hay ley."],
+["Filipenses 4:6-7","NT","paz miedo","Por nada estéis afanosos, sino sean conocidas vuestras peticiones delante de Dios en toda oración y ruego, con acción de gracias. Y la paz de Dios, que sobrepasa todo entendimiento, guardará vuestros corazones y vuestros pensamientos en Cristo Jesús."],
+["Filipenses 4:13","NT","fortaleza","Todo lo puedo en Cristo que me fortalece."],
+["1 Pedro 5:7","NT","paz miedo","Echando toda vuestra ansiedad sobre él, porque él tiene cuidado de vosotros."],
+["1 Juan 4:8","NT","amor","El que no ama, no ha conocido a Dios; porque Dios es amor."],
+["Apocalipsis 21:4","NT","tristeza esperanza difuntos","Enjugará Dios toda lágrima de los ojos de ellos; y ya no habrá muerte, ni habrá más llanto, ni clamor, ni dolor; porque las primeras cosas pasaron."]
+].map(([ref,tes,tags,text]) => ({key:ref,ref,tes,tags:tags.split(" "),text}));
+
+const PRAYERS = [
+["Señal de la Cruz","Por la señal de la santa cruz, de nuestros enemigos líbranos, Señor, Dios nuestro. En el nombre del Padre, y del Hijo, y del Espíritu Santo. Amén."],
+["Padre Nuestro","Padre nuestro, que estás en el cielo, santificado sea tu nombre; venga a nosotros tu reino; hágase tu voluntad en la tierra como en el cielo. Danos hoy nuestro pan de cada día; perdona nuestras ofensas, como también nosotros perdonamos a los que nos ofenden; no nos dejes caer en la tentación, y líbranos del mal. Amén."],
+["Ave María","Dios te salve, María, llena eres de gracia, el Señor es contigo; bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús. Santa María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén."],
+["Gloria","Gloria al Padre, y al Hijo, y al Espíritu Santo. Como era en el principio, ahora y siempre, y por los siglos de los siglos. Amén."],
+["Credo de los Apóstoles","Creo en Dios, Padre todopoderoso, Creador del cielo y de la tierra. Creo en Jesucristo, su único Hijo, nuestro Señor, que fue concebido por obra y gracia del Espíritu Santo, nació de santa María Virgen, padeció bajo el poder de Poncio Pilato, fue crucificado, muerto y sepultado, descendió a los infiernos, al tercer día resucitó de entre los muertos, subió a los cielos y está sentado a la derecha de Dios, Padre todopoderoso. Desde allí ha de venir a juzgar a vivos y muertos. Creo en el Espíritu Santo, la santa Iglesia católica, la comunión de los santos, el perdón de los pecados, la resurrección de la carne y la vida eterna. Amén."],
+["Salve","Dios te salve, Reina y Madre de misericordia, vida, dulzura y esperanza nuestra, Dios te salve. A ti llamamos los desterrados hijos de Eva; a ti suspiramos, gimiendo y llorando en este valle de lágrimas. Ea, pues, Señora, abogada nuestra, vuelve a nosotros esos tus ojos misericordiosos, y después de este destierro muéstranos a Jesús, fruto bendito de tu vientre. ¡Oh clementísima, oh piadosa, oh dulce Virgen María! Ruega por nosotros, Santa Madre de Dios, para que seamos dignos de alcanzar las promesas de nuestro Señor Jesucristo. Amén."],
+["Ángel de la guarda","Ángel de la guarda, dulce compañía, no me desampares ni de noche ni de día. No me dejes solo, que me perdería. Amén."],
+["Ángelus","El Ángel del Señor anunció a María. Y concibió por obra y gracia del Espíritu Santo. Se reza un Ave María. He aquí la esclava del Señor. Hágase en mí según tu palabra. Se reza un Ave María. Y el Verbo se hizo carne. Y habitó entre nosotros. Se reza un Ave María. Ruega por nosotros, Santa Madre de Dios. Para que seamos dignos de alcanzar las promesas de nuestro Señor Jesucristo. Oremos: Derrama, Señor, tu gracia en nuestras almas, para que los que hemos conocido por el anuncio del Ángel la encarnación de tu Hijo Jesucristo, por su pasión y su cruz seamos llevados a la gloria de su resurrección. Por el mismo Jesucristo nuestro Señor. Amén."],
+["Regina Caeli (tiempo de Pascua)","Reina del cielo, alégrate, aleluya. Porque el Señor, a quien has llevado en tu vientre, aleluya, ha resucitado según su palabra, aleluya. Ruega por nosotros a Dios, aleluya. Gózate y alégrate, Virgen María, aleluya. Porque ha resucitado el Señor verdaderamente, aleluya."],
+["Oración a San Miguel Arcángel","San Miguel Arcángel, defiéndenos en la lucha, sé nuestro amparo contra la perfidia y asechanzas del demonio. Reprímale Dios, pedimos suplicantes, y tú, Príncipe de la milicia celestial, con el poder que Dios te ha conferido, arroja al infierno a Satanás y a los demás espíritus malignos que andan dispersos por el mundo para la perdición de las almas. Amén."],
+["Acto de contrición","Señor mío, Jesucristo, Dios y hombre verdadero, Creador, Padre y Redentor mío, por ser Tú quien eres, bondad infinita, y porque te amo sobre todas las cosas, me pesa de todo corazón haberte ofendido. Ayudado de tu divina gracia, propongo firmemente nunca más pecar, confesarme y cumplir la penitencia que me fuere impuesta. Amén."],
+["Alma de Cristo","Alma de Cristo, santifícame. Cuerpo de Cristo, sálvame. Sangre de Cristo, embriágame. Agua del costado de Cristo, lávame. Pasión de Cristo, confórtame. Oh buen Jesús, óyeme. Dentro de tus llagas, escóndeme. No permitas que me aparte de ti. Del maligno enemigo, defiéndeme. En la hora de mi muerte, llámame. Y mándame ir a ti, para que con tus santos te alabe por los siglos de los siglos. Amén."],
+["Bendición de la mesa","Bendícenos, Señor, y bendice estos alimentos que vamos a tomar. Por Cristo nuestro Señor. Amén."]
+].map(([ref,text]) => ({key:ref,ref,tes:"OR",tags:[],text}));
+
+const MOM = [
+["noche","Antes de acostarte","🌙",[
+"Señor, gracias por este día que termina, por lo que salió bien y por lo que me enseñó una lección. Cuida mi descanso y limpia mi mente de preocupaciones.",
+"Padre, en tus manos pongo mi sueño y mi familia. Dame una noche tranquila, sin miedos ni cargas, para despertar con fuerzas renovadas.",
+"Jesús, hoy te entrego mis errores y te agradezco tus bendiciones. Quédate conmigo esta noche y guíame en mis pensamientos.",
+"Dios de paz, calma el ruido de mi cabeza y el cansancio de mi cuerpo. Haz que descanse seguro sabiendo que tú velas por mí.",
+"Señor, si hoy herí a alguien o me faltó paciencia, ayúdame a reparar y a dormir en paz. Renueva mi corazón para mañana.",
+"Padre bueno, gracias por el pan, el techo, el aire y las personas que estuvieron cerca hoy. Protégeme mientras duermo.",
+"Espíritu Santo, acompaña mis horas de descanso, guarda mi hogar y prepárame para recibir un nuevo día con esperanza."]],
+["manana","Al levantarte","🌅",[
+"Buenos días, Señor. Gracias por regalarme un día más de vida y una nueva oportunidad para empezar bien.",
+"Padre, hoy pongo mis pasos en tus manos. Dame sabiduría para decidir, paciencia para escuchar y alegría para avanzar.",
+"Jesús, camina delante de mí hoy. Abre caminos buenos y ciérrame las puertas que no me convienen.",
+"Dios mío, despierta también mi ánimo y mi fe. Que lo que haga hoy refleje algo bueno y honesto.",
+"Espíritu Santo, ilumina mi mente esta mañana para no perderme en lo superficial y enfocarme en lo que importa.",
+"Señor, te ofrezco este día: mis metas, mis tareas y mis encuentros con los demás. Guárdame de todo mal."]],
+["triste","Cuando estás triste","💧",[
+"Señor, hoy el pecho me pesa y no tengo todas las respuestas. Abrázame con tu consuelo y no me dejes caminar esta tristeza solo.",
+"Padre, tú ves lo que duele por dentro aunque por fuera parezca que estoy bien. Pon calma en mi corazón y devuélveme la esperanza poco a poco.",
+"Jesús, en los días grises acuérdame que no todo es para siempre y que hay luz esperando más adelante.",
+"Dios de ternura, seca mis lágrimas, quita el nudo de la angustia y ayúdame a hablar con quienes me quieren bien.",
+"Espíritu Santo, si hoy no tengo fuerzas ni para orar con muchas palabras, ora tú por mí y dame un respiro."]],
+["cansado","Cuando estás cansado","🍃",[
+"Señor, estoy agotado por fuera y por dentro. Dame un descanso real, no solo dormir, sino recuperar el ánimo.",
+"Padre, ayúdame a soltar lo que no me toca cargar hoy y a enfocarme solo en lo necesario para seguir adelante.",
+"Jesús, cuando sienta que ya no doy más, sé tú mi impulso y mi calma para no rendirme antes de tiempo.",
+"Dios mío, recarga mis fuerzas físicas y mentales, y enséñame a cuidarme sin sentirme culpable por parar un momento."]],
+["enojo","Cuando estás enojado","🔥",[
+"Señor, hoy tengo la rabia a flor de piel. Frena mis palabras y mis impulsos antes de que lastimen a alguien o me lastimen a mí.",
+"Padre, dame templanza para respirar hondo, ver lo que de verdad está pasando y responder con justicia, no con furia.",
+"Jesús, quita este fuego amargo de mi corazón y ayúdame a soltar el resentimiento para poder pensar con claridad.",
+"Espíritu Santo, transforma mi enojo en fuerza para cambiar lo que se pueda cambiar y en paz para aceptar lo que no."]],
+["estudio","Estudio, colegio y seminario","📚",[
+"Para estudiar: Señor, abre mi entendimiento, concédeme memoria, orden y disciplina. Que lo que lea y practique hoy se quede claro y me sirva de verdad.",
+"Para las evaluaciones y tareas: Padre, calma los nervios y dame claridad mental. Ayúdame a concentrarme, leer bien y hacer mi mejor esfuerzo con honestidad.",
+"Para el colegio: Dios de sabiduría, acompáñame en las clases, dame respeto y buen trato con mis compañeros y maestros, y ayúdame a crecer cada día.",
+"Para el seminario (o formación espiritual/teológica): Señor, afina mi oído para escuchar tu voz con sinceridad y humildad. Dame un corazón dócil, amor por la verdad, perseverancia en la oración y ganas de servir con alegría.",
+"Para elegir camino y propósito: Padre, si tengo dudas sobre mi futuro, mi vocación o mis proyectos, alumbra el sendero paso a paso sin afanes ni confusión."]]
+].map(([id,t,ic,items]) => ({id,t,ic,items:items.map((x,i) => { let ref = t + " · " + (i + 1), text = x; if (id === "estudio") { const j = x.indexOf(": "); ref = x.slice(0, j); text = x.slice(j + 2); } return {key:ref,ref,tes:"OR",tags:[],text}; })}));
+
+const MKW = {
+noche:["dormir","acostar","insomnio","esta noche","buenas noches"],
+manana:["levant","despert","buenos dias","empezar el dia","comenzar el dia"],
+triste:["triste","llor","deprim","desanim"],
+cansado:["cansad","agotad","sin fuerzas","rendir"],
+enojo:["enoj","rabia","furia"," ira ","molest","coraje","resent"],
+estudio:["estudi","examen","tarea","colegio","seminario","evaluac","prueba","exposicion","vocacion"]
+};
+const MINTRO = {noche:"Que descanses en paz. Esta oración es para ti:",manana:"Buenos días. Empecemos el día con Dios:",enojo:"Respira hondo y preséntale a Dios lo que sientes:",estudio:"Que Dios te dé claridad. Esta oración es para ti:"};
+
+const MYST = [
+{n:"gozosos",t:"Gozosos",d:"lunes y sábado",l:["La Anunciación del ángel a María","La Visitación a Santa Isabel","El Nacimiento de Jesús","La Presentación en el Templo","El Niño perdido y hallado en el Templo"]},
+{n:"luminosos",t:"Luminosos",d:"jueves",l:["El Bautismo en el Jordán","Las bodas de Caná","El anuncio del Reino","La Transfiguración","La institución de la Eucaristía"]},
+{n:"dolorosos",t:"Dolorosos",d:"martes y viernes",l:["La oración en el Huerto","La flagelación","La coronación de espinas","Jesús con la cruz a cuestas","La crucifixión y muerte"]},
+{n:"gloriosos",t:"Gloriosos",d:"miércoles y domingo",l:["La Resurrección","La Ascensión","La venida del Espíritu Santo","La Asunción de María","La coronación de María"]}
+];
+const DAYMYS = ["gloriosos","gozosos","dolorosos","gloriosos","luminosos","dolorosos","gozosos"]; /* domingo=0 */
+
+const LEARN = [
+["Los 10 mandamientos",["Amarás a Dios sobre todas las cosas.","No tomarás el nombre de Dios en vano.","Santificarás las fiestas.","Honrarás a tu padre y a tu madre.","No matarás.","No cometerás actos impuros.","No robarás.","No dirás falso testimonio ni mentirás.","No consentirás pensamientos ni deseos impuros.","No codiciarás los bienes ajenos."],"ol"],
+["Los 7 sacramentos",["Bautismo: nos hace hijos de Dios y miembros de la Iglesia.","Confirmación: nos fortalece con el Espíritu Santo.","Eucaristía: Jesús presente en el pan y el vino.","Reconciliación: el perdón de los pecados.","Unción de los enfermos: consuelo y fuerza en la enfermedad.","Orden sacerdotal: servicio al pueblo de Dios.","Matrimonio: alianza de amor entre un hombre y una mujer."],"ol"],
+["Obras de misericordia",["<h4>Corporales</h4>Dar de comer al hambriento, dar de beber al sediento, vestir al desnudo, dar posada al peregrino, visitar al enfermo, visitar al preso y enterrar a los muertos.","<h4>Espirituales</h4>Enseñar al que no sabe, dar buen consejo, corregir al que se equivoca, perdonar las ofensas, consolar al triste, sufrir con paciencia los defectos del prójimo y rezar por vivos y difuntos."],"ul"],
+["Virtudes",["<h4>Teologales</h4>Fe, esperanza y caridad: vienen de Dios y nos llevan a Él.","<h4>Cardinales</h4>Prudencia, justicia, fortaleza y templanza: sostienen una vida buena."],"ul"],
+["Dones del Espíritu Santo",["Sabiduría","Entendimiento","Consejo","Fortaleza","Ciencia","Piedad","Temor de Dios"],"ul"],
+["Rezar con la Biblia (Lectio Divina)",["Lectura: lee el pasaje despacio, dos veces.","Meditación: ¿qué me dice Dios hoy con estas palabras?","Oración: respóndele con tus palabras.","Contemplación: quédate en silencio, acompañado por Él."],"ol"],
+["Colores litúrgicos",["<h4>Morado</h4>Adviento y Cuaresma: espera, conversión y penitencia.","<h4>Blanco</h4>Navidad, Pascua y fiestas del Señor, de la Virgen y de los santos no mártires: alegría y gloria.","<h4>Rojo</h4>Domingo de Ramos, Viernes Santo, Pentecostés y mártires: la pasión y el Espíritu Santo.","<h4>Verde</h4>Tiempo Ordinario: crecimiento y esperanza en el día a día.","<h4>Rosa</h4>Tercer domingo de Adviento y cuarto de Cuaresma: alegría en medio de la espera."],"ul"],
+["La Santa Misa, parte por parte",["<h4>Ritos iniciales</h4>Canto de entrada, saludo, acto penitencial, Gloria (fuera de Adviento y Cuaresma) y oración colecta.","<h4>Liturgia de la Palabra</h4>Primera lectura, salmo responsorial, segunda lectura (domingos y solemnidades), aleluya, Evangelio, homilía, Credo y oración de los fieles.","<h4>Liturgia eucarística</h4>Presentación de las ofrendas, plegaria eucarística con la consagración, Padrenuestro, rito de la paz, fracción del pan y comunión.","<h4>Ritos finales</h4>Bendición y despedida: se nos envía a llevar a Cristo a los demás."],"ul"],
+["Colombia: advocaciones y santos",["<h4>Nuestra Señora de Chiquinquirá</h4>Patrona de Colombia. Su imagen se venera en Chiquinquirá, Boyacá. Fiesta: 9 de julio.","<h4>San Pedro Claver</h4>Jesuita que sirvió en Cartagena a los esclavos africanos que llegaban al puerto. Memoria: 9 de septiembre.","<h4>Santa Laura Montoya</h4>Antioqueña, primera santa colombiana (canonizada en 2013), fundadora de las Misioneras de María Inmaculada y Santa Catalina de Sena. Memoria: 21 de octubre."],"ul"]
+];
+
+/* Guía: temas, palabras clave y respuestas */
+const TH = {
+paz:["Que la paz de Cristo guarde tu corazón.","Respira hondo: la paz no es la ausencia de problemas, es sentirse sostenido por Dios en medio de ellos."],
+miedo:["No estás solo en lo que temes.","Dios no promete un camino sin tormentas, pero sí su compañía en cada una."],
+tristeza:["Dios está cerca de quien sufre.","Llorar no es falta de fe. Puedes entregarle tu dolor tal como es."],
+perdon:["La misericordia de Dios es más grande que cualquier falta.","Volver a Dios siempre es posible; Él sale a tu encuentro. El sacramento de la Reconciliación es ese abrazo del Padre."],
+amor:["El amor está en el centro del Evangelio.","Amar es decidir cuidar, incluso cuando cuesta."],
+esperanza:["Hay esperanza, aunque hoy no se vea.","Dios escribe despacio, pero nunca abandona lo que empezó."],
+fortaleza:["Dios te da fuerzas cuando las tuyas se acaban.","Pedir fuerza también es un acto de fe."],
+gratitud:["Qué bonito dar gracias.","Agradecer abre los ojos a lo que Dios ya hizo por ti."],
+fe:["La fe se sostiene confiando, aun sin ver todo.","Pídele a Dios que aumente tu fe; Él escucha."],
+guia:["Dios ilumina los pasos de quien lo busca.","Antes de decidir, haz silencio y reza; la respuesta suele llegar con calma."],
+adviento:["Tiempo de espera y esperanza.","Prepara el corazón: Jesús viene a tu encuentro."],
+difuntos:["Encomendemos a tus seres queridos al amor de Dios.","Rezar por ellos es un acto de amor que la Iglesia siempre ha valorado."]
+};
+const KW = {
+paz:["paz","calma","tranquil","estres","descans"],
+miedo:["miedo","temor","asust","ansied","nervio","angusti","preocup","inquiet"],
+tristeza:["triste","llor","dolor","deprim"," sola "," solo ","desanim","vacio"],
+perdon:["perdon","culpa","pecad","arrepent","confes","error"],
+amor:["amor","amar","pareja","familia","amist","cariñ","cari"],
+esperanza:["esperanz","futuro","ilusion"],
+fortaleza:["fuerza","fuerte","cansad","rendir","animo","valor","agotad"],
+gratitud:["gracias","agradec","bendic","feliz","alegr","gratitud"],
+fe:[" fe ","duda","creer","confiar","confianza"],
+guia:["decision","camino","guia","orient","sabidur","rumbo"],
+adviento:["navidad","adviento","nacimiento","jesus nino"],
+difuntos:["difunto","fallec","murio","muerte","duelo","perdi a"]
+};
+const TL = [["paz","Paz"],["miedo","Miedo"],["tristeza","Tristeza"],["perdon","Perdón"],["amor","Amor"],["esperanza","Esperanza"],["fortaleza","Fortaleza"],["gratitud","Gratitud"],["fe","Fe"],["guia","Guía"],["adviento","Adviento"],["difuntos","Difuntos"]];
+const CRISIS = ["suicid","quitarme la vida","quiero morir","hacerme dano","no quiero vivir","acabar con todo"];
+
+/* ========== 2. UTILIDADES ========== */
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const norm = s => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const ALL = {}; [...PASSAGES, ...PRAYERS, ...MOM.flatMap(m => m.items)].forEach(i => ALL[i.key] = i);
+let toastT;
+const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("on"), 2200); };
+
+/* Guardados (localStorage con respaldo en memoria) */
+const Store = {
+  k: "lumen_favs", mem: [],
+  load() { try { return JSON.parse(localStorage.getItem(this.k)) || []; } catch (_) { return this.mem; } },
+  save(a) { this.mem = a; try { localStorage.setItem(this.k, JSON.stringify(a)); } catch (_) {} }
+};
+const favs = new Set(Store.load().filter(k => ALL[k]));
+
+/* ========== 3. VOZ (lectura en voz alta) ========== */
+const Speech = (() => {
+  const sy = window.speechSynthesis; let v = null, gen = 0, cur = null;
+  const pick = () => { if (!sy) return; const l = sy.getVoices(); v = l.find(x => /^es[-_](MX|US|419)/i.test(x.lang)) || l.find(x => /^es/i.test(x.lang)) || null; };
+  if (sy) { pick(); sy.onvoiceschanged = pick; }
+  const reset = () => { if (cur) { cur.classList.remove("on"); cur.textContent = cur.dataset.lbl; cur = null; } };
+  const stop = () => { gen++; if (sy) sy.cancel(); reset(); };
+  const play = (text, btn) => {
+    if (!sy) { toast("Este dispositivo no tiene lector de voz."); return; }
+    if (btn && cur === btn) { stop(); return; }
+    stop(); const g = gen;
+    if (btn) { cur = btn; btn.dataset.lbl = btn.textContent; btn.classList.add("on"); btn.textContent = "⏹ Detener"; }
+    const parts = text.match(/[^.;:!?]+[.;:!?]*/g) || [text];
+    parts.forEach((p, i) => {
+      const u = new SpeechSynthesisUtterance(p.trim()); u.lang = "es-ES"; if (v) { u.voice = v; u.lang = v.lang; } u.rate = .92;
+      u.onerror = () => { if (g === gen) reset(); };
+      if (i === parts.length - 1) u.onend = () => { if (g === gen) reset(); };
+      sy.speak(u);
+    });
+  };
+  return { play, stop };
+})();
+
+/* ========== 4. TARJETAS Y ACCIONES ========== */
+const card = (it, big) => {
+  const s = favs.has(it.key), k = esc(it.key);
+  return `<article class="vcard${big ? " big" : ""}"><div class="ref">${esc(it.ref)}${it.tes === "DC" ? '<span class="tag">trad. católica, adaptada</span>' : ""}</div><p class="txt">${esc(it.text)}</p><div class="acts"><button class="ab" data-act="listen" data-key="${k}">🔊 Escuchar</button><button class="ab${s ? " on" : ""}" data-act="save" data-key="${k}">${s ? "♥ Guardado" : "♡ Guardar"}</button><button class="ab" data-act="share" data-key="${k}">Compartir</button></div></article>`;
+};
+const share = async (text, title) => {
+  try { if (navigator.share) { await navigator.share({ title: title || "Lumen", text }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text); toast("Copiado, ya puedes pegarlo"); } catch (_) { toast("No se pudo compartir en este dispositivo"); }
+};
+const sync = () => {
+  $$("[data-act=save]").forEach(b => { const s = favs.has(b.dataset.key); b.classList.toggle("on", s); b.textContent = s ? "♥ Guardado" : "♡ Guardar"; });
+  const bd = $("#badge"); bd.textContent = favs.size; bd.hidden = !favs.size;
+  const sn = $("#sv-n"); if (sn) sn.textContent = favs.size ? favs.size + " guardados" : "Aún vacío";
+  if ($("#v-saved").classList.contains("on")) renderSaved();
+};
+const toggleFav = k => { favs.has(k) ? favs.delete(k) : favs.add(k); Store.save([...favs]); sync(); if (favs.has(k)) toast("Guardado ♥"); };
+
+/* ========== 5. VISTAS ========== */
+const today = new Date();
+const dayN = Math.floor((today - new Date(today.getFullYear(), 0, 0)) / 864e5);
+const mysToday = MYST.find(m => m.n === DAYMYS[today.getDay()]);
+
+const vibrate = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (_) {} };
+const fmt = s => Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+const dkey = d => d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+const yest = () => { const y = new Date(today); y.setDate(y.getDate() - 1); return y; };
+
+/* Calendario litúrgico (se calcula solo) */
+const Lit = (() => {
+  const D = (y, m, d) => new Date(y, m - 1, d);
+  const add = (d, n) => { const r = new Date(d); r.setDate(r.getDate() + n); return r; };
+  const days = (a, b) => Math.round((b - a) / 864e5);
+  const same = (a, b) => days(a, b) === 0;
+  const easter = y => { const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451), mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1; return D(y, mo, da); };
+  const adv = y => { const x = D(y, 12, 25), w = x.getDay(); return add(add(x, -(w === 0 ? 7 : w)), -21); };
+  const epiph = y => { const e = D(y, 1, 2); return add(e, (7 - e.getDay()) % 7); };
+  const bapt = y => { const e = epiph(y); return e.getDate() >= 7 ? add(e, 1) : add(e, 7); };
+  const sagrada = y => { const s = D(y, 12, 26), r = add(s, (7 - s.getDay()) % 7); return r.getFullYear() === y ? r : D(y, 12, 30); };
+  const FIX = {"12-8":["Inmaculada Concepción de la Virgen María","blanco","Solemnidad"],"12-25":["Natividad del Señor","blanco","Solemnidad"],"12-26":["San Esteban, primer mártir","rojo","Fiesta"],"12-28":["Santos Inocentes","rojo","Fiesta"],"1-1":["Santa María, Madre de Dios","blanco","Solemnidad"],"2-2":["Presentación del Señor","blanco","Fiesta"],"3-19":["San José, esposo de la Virgen María","blanco","Solemnidad"],"3-25":["Anunciación del Señor","blanco","Solemnidad"],"6-24":["Natividad de San Juan Bautista","blanco","Solemnidad"],"6-29":["San Pedro y San Pablo","rojo","Solemnidad"],"7-9":["Nuestra Señora de Chiquinquirá","blanco","Patrona de Colombia"],"8-6":["Transfiguración del Señor","blanco","Fiesta"],"8-15":["Asunción de la Virgen María","blanco","Solemnidad"],"9-9":["San Pedro Claver","blanco","Memoria"],"9-14":["Exaltación de la Santa Cruz","rojo","Fiesta"],"10-7":["Nuestra Señora del Rosario","blanco","Memoria"],"10-21":["Santa Laura Montoya","blanco","Memoria"],"11-1":["Todos los Santos","blanco","Solemnidad"],"11-2":["Fieles Difuntos","morado","Conmemoración"]};
+  const feast = d => {
+    const y = d.getFullYear(), E = easter(y);
+    if (same(d, adv(y))) return ["Inicio del Adviento", "morado", ""];
+    if (same(d, add(E, -46))) return ["Miércoles de Ceniza", "morado", ""];
+    if (same(d, add(E, -7))) return ["Domingo de Ramos", "rojo", ""];
+    if (same(d, add(E, -3))) return ["Jueves Santo", "blanco", ""];
+    if (same(d, add(E, -2))) return ["Viernes Santo", "rojo", ""];
+    if (same(d, add(E, -1))) return ["Sábado Santo (Vigilia Pascual)", "blanco", ""];
+    if (same(d, E)) return ["Domingo de Pascua", "blanco", "Solemnidad"];
+    if (same(d, add(E, 49))) return ["Pentecostés", "rojo", "Solemnidad"];
+    if (same(d, add(E, 56))) return ["Santísima Trinidad", "blanco", "Solemnidad"];
+    if (same(d, add(adv(y), -7))) return ["Jesucristo, Rey del Universo", "blanco", "Solemnidad"];
+    if (same(d, epiph(y))) return ["Epifanía del Señor", "blanco", "Solemnidad"];
+    if (same(d, bapt(y))) return ["Bautismo del Señor", "blanco", "Fiesta"];
+    if (same(d, sagrada(y))) return ["Sagrada Familia", "blanco", "Fiesta"];
+    return FIX[(d.getMonth() + 1) + "-" + d.getDate()] || null;
+  };
+  const ordM = n => n === 1 ? "1.er" : n === 3 ? "3.er" : n + ".º", ordF = n => n + ".ª";
+  const WD = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
+  const info = d0 => {
+    const d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate());
+    const y = d.getFullYear(), E = easter(y), A = adv(y), ash = add(E, -46), ht = add(E, -3), pent = add(E, 49), wd = WD[d.getDay()], sun = d.getDay() === 0;
+    let season, color = "verde", title;
+    if (d >= A && d < D(y, 12, 25)) { season = "Tiempo de Adviento"; const w = Math.floor(days(A, d) / 7) + 1; color = sun && w === 3 ? "rosa" : "morado"; title = sun ? ordM(w) + " domingo de Adviento" : wd + " de la " + ordF(w) + " semana de Adviento"; }
+    else if (d >= D(y, 12, 25) || d <= bapt(y)) { season = "Tiempo de Navidad"; color = "blanco"; title = wd + " del Tiempo de Navidad"; }
+    else if (d < ash) { season = "Tiempo Ordinario"; const B = bapt(y), F = add(B, 7 - B.getDay()), S = add(d, -d.getDay()), w = d < F ? 1 : 2 + days(F, S) / 7; title = sun ? ordM(w) + " domingo del Tiempo Ordinario" : wd + " de la " + ordF(w) + " semana del Tiempo Ordinario"; }
+    else if (d < ht) {
+      season = "Tiempo de Cuaresma"; color = "morado";
+      if (same(d, ash)) title = "Miércoles de Ceniza";
+      else if (d < add(ash, 4)) title = wd + " después de Ceniza";
+      else if (d >= add(E, -6)) title = wd + " Santo";
+      else { const n = days(add(ash, 4), add(d, -d.getDay())) / 7 + 1; if (sun && n === 4) color = "rosa"; title = sun ? ordM(n) + " domingo de Cuaresma" : wd + " de la " + ordF(n) + " semana de Cuaresma"; }
+      if (same(d, add(E, -7))) { title = "Domingo de Ramos"; color = "rojo"; }
+    }
+    else if (d < E) { season = "Triduo Pascual"; color = same(d, add(E, -2)) ? "rojo" : "blanco"; title = wd + " Santo"; }
+    else if (d <= pent) {
+      season = "Tiempo de Pascua"; color = "blanco";
+      if (same(d, pent)) { color = "rojo"; title = "Domingo de Pentecostés"; }
+      else { const n = Math.floor(days(E, d) / 7) + 1; title = same(d, E) ? "Domingo de Pascua" : days(E, d) < 7 ? wd + " de la Octava de Pascua" : sun ? ordM(n) + " domingo de Pascua" : wd + " de la " + ordF(n) + " semana de Pascua"; if (sun && n === 2) title += " · Divina Misericordia"; }
+    }
+    else { season = "Tiempo Ordinario"; const K = add(A, -7), S = add(d, -d.getDay()), w = 34 - days(S, K) / 7; title = sun ? (w === 34 ? "Jesucristo, Rey del Universo" : ordM(w) + " domingo del Tiempo Ordinario") : wd + " de la " + ordF(w) + " semana del Tiempo Ordinario"; if (w === 34 && sun) color = "blanco"; }
+    const f = feast(d);
+    const locked = season === "Triduo Pascual" || (season === "Tiempo de Cuaresma" && d >= add(E, -7)) || (season === "Tiempo de Pascua" && days(E, d) < 8);
+    const sunPrio = sun && ["Tiempo de Adviento", "Tiempo de Cuaresma", "Tiempo de Pascua"].includes(season);
+    if (f && !locked && !sunPrio) { title = f[0] + (f[2] ? " · " + f[2] : ""); color = f[1]; }
+    const sy = d >= A ? y : y - 1;
+    return { season, color, title, cycle: ["A", "B", "C"][sy % 3] };
+  };
+  const upcoming = n => {
+    const out = [], t = new Date(); t.setHours(0, 0, 0, 0);
+    for (let i = 0; i < 400 && out.length < n; i++) { const d = add(t, i), f = feast(d); if (f) out.push("<b>" + d.toLocaleDateString("es", { weekday: "short", day: "numeric", month: "short" }) + "</b> · " + f[0] + (f[2] ? " (" + f[2] + ")" : "") + " · " + f[1]); }
+    return out;
+  };
+  return { info, upcoming };
+})();
+const LC = { morado: "#8e5bd9", rosa: "#f08fb0", blanco: "#f6eddb", rojo: "#d64c62", verde: "#4caf6d" };
+function litCard() {
+  const L = Lit.info(today);
+  return `<h3 class="sec">Hoy en la liturgia</h3><div class="vcard lit"><span class="ldot" style="background:${LC[L.color]}"></span><div><b>${esc(L.title)}</b><div class="lead" style="margin:3px 0 0">${esc(L.season)} · color ${L.color} · ciclo ${L.cycle} (domingos)</div></div></div><p class="foot" style="margin:-4px 0 4px">Se calcula automáticamente. El Ordo de tu diócesis y tu parroquia tienen la última palabra en los traslados.</p>`;
+}
+
+/* Racha de oración */
+const Streak = {
+  k: "lumen_streak", mem: null,
+  get() { try { return JSON.parse(localStorage.getItem(this.k)) || { n: 0, last: "" }; } catch (_) { return this.mem || { n: 0, last: "" }; } },
+  set(o) { this.mem = o; try { localStorage.setItem(this.k, JSON.stringify(o)); } catch (_) {} },
+  done() { return this.get().last === dkey(today); },
+  n() { const s = this.get(); return (s.last === dkey(today) || s.last === dkey(yest())) ? s.n : 0; },
+  mark() { const s = this.get(); if (s.last === dkey(today)) return; s.n = s.last === dkey(yest()) ? s.n + 1 : 1; s.last = dkey(today); this.set(s); }
+};
+
+/* Oración según la hora */
+const nowCat = () => { const h = today.getHours(); return h >= 5 && h < 12 ? "manana" : (h >= 20 || h < 5) ? "noche" : ["cansado", "estudio"][dayN % 2]; };
+const nowPrayer = () => { const m = MOM.find(x => x.id === nowCat()); return { m, it: m.items[dayN % m.items.length] }; };
+
+/* Contador del Rosario */
+const Rosary = {
+  d: 1, c: 0,
+  render() {
+    const e = $("#rosary"); if (!e) return;
+    e.innerHTML = `<div class="vcard"><div class="ref">Decena ${this.d} de 5 · ${esc(mysToday.l[this.d - 1])}</div><div class="bigno">${this.c}<small>/10</small></div><div class="acts" style="justify-content:center"><button class="ab on" data-act="ave">+1 Ave María</button><button class="ab" data-act="aveUndo">−1</button><button class="ab" data-act="aveReset">Reiniciar</button></div></div>`;
+  },
+  add() {
+    if (this.c >= 10) { if (this.d >= 5) { toast("Rosario completo. ¡Dios te bendiga! 🙏"); return; } this.d++; this.c = 0; }
+    this.c++; vibrate(12);
+    if (this.c === 10) toast(this.d === 5 ? "¡Rosario completo! Reza el Gloria y la Salve 🙏" : "Decena completa: reza el Gloria");
+    this.render();
+  },
+  undo() { if (this.c > 0) this.c--; else if (this.d > 1) { this.d--; this.c = 10; } this.render(); },
+  reset() { this.d = 1; this.c = 0; this.render(); }
+};
+
+/* Momento de silencio con campana */
+const Silence = {
+  t: null, left: 0, ctx: null,
+  start(m) {
+    this.stop();
+    try { const C = window.AudioContext || window.webkitAudioContext; this.ctx = this.ctx || new C(); this.ctx.resume(); } catch (_) {}
+    this.left = m * 60; this.show();
+    this.t = setInterval(() => { this.left--; if (this.left <= 0) this.stop(true); else this.show(); }, 1000);
+    toast("Silencio de " + m + " min. Respira y quédate con Dios.");
+  },
+  show() { const e = $("#sil-t"); if (e) e.textContent = fmt(this.left); },
+  stop(done) {
+    clearInterval(this.t); this.t = null;
+    const e = $("#sil-t"); if (e) e.textContent = "Listo";
+    if (done) { this.bell(); vibrate([250, 120, 250]); toast("Tu momento de silencio terminó 🔔"); }
+  },
+  bell() {
+    const c = this.ctx; if (!c) return;
+    [528, 792].forEach(f => { const o = c.createOscillator(), g = c.createGain(); o.frequency.value = f; g.gain.setValueAtTime(.0001, c.currentTime); g.gain.linearRampToValueAtTime(.22, c.currentTime + .03); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + 3); o.connect(g); g.connect(c.destination); o.start(); o.stop(c.currentTime + 3.1); });
+  }
+};
+
+/* Intenciones (diario) */
+const Diary = {
+  k: "lumen_diary", mem: [],
+  get() { try { return JSON.parse(localStorage.getItem(this.k)) || []; } catch (_) { return this.mem; } },
+  set(a) { this.mem = a; try { localStorage.setItem(this.k, JSON.stringify(a)); } catch (_) {} }
+};
+function renderDiary() {
+  const L = Diary.get();
+  $("#v-diary").innerHTML = `<h2>Mis intenciones</h2><p class="lead">Escribe lo que quieres presentarle a Dios. Se guarda solo en este dispositivo.</p><textarea id="dtxt" maxlength="500" placeholder="Hoy quiero pedir, agradecer u ofrecer…"></textarea><button class="wide" style="margin:0 0 14px" data-act="dadd">Guardar intención</button>` +
+    (L.length ? L.map(e => `<div class="vcard"><div class="ref">${esc(e.d)}${e.ok ? " · respondida ✓" : ""}</div><p class="txt">${esc(e.t)}</p><div class="acts"><button class="ab${e.ok ? " on" : ""}" data-act="dok" data-id="${e.id}">${e.ok ? "✓ Respondida" : "Marcar respondida"}</button><button class="ab" data-act="ddel" data-id="${e.id}">Borrar</button></div></div>`).join("") : `<p class="cnt">Aún no tienes intenciones escritas.</p>`);
+}
+
+function renderHome() {
+  const fecha = today.toLocaleDateString("es", { weekday: "long", day: "numeric", month: "long" });
+  $("#v-home").innerHTML = `<div class="hero"><div class="roseW"><div class="rose"></div><span class="cr2">✝</span></div><h1>La paz sea contigo</h1><p class="date">${esc(fecha)}</p></div>
+${litCard()}
+<h3 class="sec">Palabra del día</h3>${card(PASSAGES[dayN % PASSAGES.length], true)}
+<div class="vcard streak"><div><b>🔥 Racha: ${Streak.n()} ${Streak.n() === 1 ? "día" : "días"}</b><div class="lead" style="margin:2px 0 0">Reza un momento cada día.</div></div><button class="ab${Streak.done() ? " on" : ""}" data-act="prayed">${Streak.done() ? "✓ Hoy recé" : "Ya recé hoy 🙏"}</button></div>
+<h3 class="sec">Oración para este momento · ${esc(nowPrayer().m.t)}</h3>${card(nowPrayer().it)}
+<h3 class="sec">Para ti hoy</h3>
+<div class="tiles">
+<button data-tab="pray"><b>📿 Rezar hoy</b><span>Misterios ${esc(mysToday.t.toLowerCase())}</span></button>
+<button data-tab="guide"><b>🎙️ Guía de voz</b><span>Habla o escribe</span></button>
+<button data-tab="bible"><b>📖 La Biblia</b><span>${PASSAGES.length} pasajes</span></button>
+<button data-tab="learn"><b>🕊️ Aprender</b><span>Lo esencial de la fe</span></button>
+<button data-tab="diary"><b>✍️ Mis intenciones</b><span>Tu diario de oración</span></button>
+<button data-tab="saved"><b>♥ Mis guardados</b><span id="sv-n"></span></button></div>
+<button class="wide" data-act="shareApp">Compartir Lumen con alguien</button>
+<p class="foot">Los pasajes están escritos de memoria en versión Reina-Valera; contrasta siempre con tu Biblia. Los deuterocanónicos son una adaptación de traducción católica.</p>`;
+}
+
+/* Biblia: filtros */
+const F = { tes: "ALL", th: null, q: "" };
+function renderBible() {
+  const q = norm(F.q.trim());
+  const list = PASSAGES.filter(p => (F.tes === "ALL" || p.tes === F.tes) && (!F.th || p.tags.includes(F.th)) && (!q || norm(p.ref + " " + p.text + " " + p.tags.join(" ")).includes(q)));
+  $("#cnt").textContent = list.length ? list.length + (list.length === 1 ? " pasaje" : " pasajes") : "No encontré pasajes. Prueba con otra palabra.";
+  $("#plist").innerHTML = list.map(p => card(p)).join("");
+}
+function chips(el, items, active, cb) {
+  el.innerHTML = items.map(([v, l]) => `<button class="chip${active === v ? " on" : ""}" data-v="${v}">${l}</button>`).join("");
+  el.onclick = e => { const b = e.target.closest(".chip"); if (b) cb(b.dataset.v); };
+}
+function drawFilters() {
+  chips($("#tchips"), [["ALL", "Todo"], ["AT", "Antiguo Testamento"], ["NT", "Nuevo Testamento"], ["DC", "Deuterocanónicos"]], F.tes, v => { F.tes = v; drawFilters(); renderBible(); });
+  chips($("#thchips"), TL, F.th, v => { F.th = F.th === v ? null : v; drawFilters(); renderBible(); });
+}
+
+function renderPray() {
+  $("#mys").innerHTML = MYST.map(m => `<details${m.n === mysToday.n ? " open" : ""}><summary>${m.t}${m.n === mysToday.n ? " · hoy" : ""}</summary><div class="dbody"><p style="color:var(--mute);font-size:.82rem">Se rezan: ${m.d}</p><ol>${m.l.map(x => "<li>" + x + "</li>").join("")}</ol><button class="ab" data-act="listenText" data-text="${esc(m.t + ". " + m.l.join(". "))}">🔊 Escuchar</button></div></details>`).join("");
+  Rosary.render();
+  $("#moments").innerHTML = MOM.map(m => `<details><summary>${m.ic} ${esc(m.t)}</summary><div class="dbody"><button class="ab" data-act="listenCat" data-cat="${m.id}">🔊 Escuchar todas</button><div style="margin-top:10px">${m.items.map(i => card(i)).join("")}</div></div></details>`).join("");
+  $("#silence").innerHTML = `<div class="vcard"><div class="sil" id="sil-t">Listo</div><p class="lead" style="text-align:center;margin:0 0 10px">Elige cuánto tiempo y quédate en silencio con Dios. Al final suena una campana.</p><div class="acts" style="justify-content:center"><button class="ab" data-act="sil" data-m="1">1 min</button><button class="ab" data-act="sil" data-m="3">3 min</button><button class="ab" data-act="sil" data-m="5">5 min</button><button class="ab" data-act="sil" data-m="10">10 min</button><button class="ab" data-act="silStop">Detener</button></div></div>`;
+  $("#prayers").innerHTML = PRAYERS.map(p => card(p)).join("");
+}
+function renderLearn() {
+  $("#learn").innerHTML = [["Calendario litúrgico: próximas fechas", Lit.upcoming(12), "ul"], ...LEARN].map(([t, items, tag]) => `<details><summary>${t}</summary><div class="dbody"><${tag}>${items.map(x => "<li>" + x + "</li>").join("")}</${tag}><button class="ab" data-act="listenText" data-text="${esc(t + ". " + items.map(x => x.replace(/<[^>]+>/g, " ")).join(". "))}">🔊 Escuchar</button></div></details>`).join("");
+}
+function renderSaved() {
+  const items = [...favs].map(k => ALL[k]).filter(Boolean);
+  $("#v-saved").innerHTML = `<h2>Mis guardados</h2><p class="lead">Lo que más te habló, siempre a la mano.</p>` + (items.length ? items.map(i => card(i)).join("") : `<div class="vcard"><p class="txt">Aún no guardas nada. Toca ♡ en cualquier pasaje u oración y aparecerá aquí.</p><button class="ab on" data-tab="bible">Ir a la Biblia</button></div>`);
+}
+
+/* ========== 6. GUÍA DE VOZ ========== */
+const G = { seen: new Set(), voice: true };
+const bubble = (cls, html) => { const d = document.createElement("div"); d.className = "msg " + cls; d.innerHTML = html; $("#msgs").appendChild(d); $("#msgs").scrollTop = 1e6; return d; };
+function pickFor(n) {
+  if (/\d/.test(n)) { const r = PASSAGES.find(p => n.includes(norm(p.ref.split(":")[0]))); if (r) return { item: r, intro: "Aquí tienes " + r.ref + ":" }; }
+  const pr = PRAYERS.find(p => n.includes(norm(p.ref)) || (p.ref === "Ángel de la guarda" && n.includes("angel")));
+  if (pr) return { item: pr, intro: "Recemos juntos:" };
+  let best = null, bs = 0;
+  for (const t in KW) { const s = KW[t].filter(w => (" " + n + " ").includes(w)).length; if (s > bs) { bs = s; best = t; } }
+  if (best) {
+    const pool = PASSAGES.filter(p => p.tags.includes(best)), fresh = pool.filter(p => !G.seen.has(p.key));
+    const arr = fresh.length ? fresh : pool; const item = arr[Math.floor(Math.random() * arr.length)];
+    return { item, intro: TH[best][0], refl: TH[best][1] };
+  }
+  const item = PASSAGES[Math.floor(Math.random() * PASSAGES.length)];
+  return { item, intro: "No encontré un tema exacto, pero esta palabra puede acompañarte:" };
+}
+const momentPick = n => { n = " " + n + " "; let best = null, bs = 0; for (const k in MKW) { const s = MKW[k].filter(w => n.includes(w)).length; if (s > bs) { bs = s; best = k; } } return best; };
+const randPray = id => { const a = MOM.find(m => m.id === id).items, f = a.filter(i => !G.seen.has(i.key)), p = f.length ? f : a; return p[Math.floor(Math.random() * p.length)]; };
+function ask(text) {
+  text = text.trim(); if (!text) return;
+  Speech.stop(); const m = bubble("me", ""); m.textContent = text; $("#gin").value = "";
+  const n = norm(text);
+  setTimeout(() => {
+    if (CRISIS.some(c => n.includes(c))) {
+      const msg = "Lo que sientes importa y no tienes que cargarlo solo. Por favor habla ahora mismo con alguien de confianza o llama a la línea de emergencias de tu país. También puedes acercarte a tu parroquia: un sacerdote o un hermano de comunidad te acompañará.";
+      bubble("bot", `<p>${msg}</p>` + card(ALL["Salmo 34:18"])); if (G.voice) Speech.play(msg + " " + ALL["Salmo 34:18"].text); return;
+    }
+    if (/liturg|ordo|calendario|que tiempo|que color/.test(n)) {
+      const L = Lit.info(today), m = "Hoy es " + L.title + ". Estamos en " + L.season.toLowerCase() + ", con color litúrgico " + L.color + ".";
+      bubble("bot", `<p>${esc(m)}</p>`); if (G.voice) Speech.play(m); return;
+    }
+    const mid = momentPick(n);
+    if (["noche", "manana", "enojo", "estudio"].includes(mid)) {
+      const it = randPray(mid); G.seen.add(it.key);
+      bubble("bot", `<p>${esc(MINTRO[mid])}</p>${card(it)}`);
+      if (G.voice) Speech.play(MINTRO[mid] + " " + it.text);
+      return;
+    }
+    const r = pickFor(n); G.seen.add(r.item.key);
+    const ex = mid ? randPray(mid) : null; if (ex) G.seen.add(ex.key);
+    bubble("bot", `<p>${esc(r.intro)}</p>${card(r.item)}${r.refl ? `<p class="refl">${esc(r.refl)}</p>` : ""}${ex ? `<p class="refl">Y una oración para este momento:</p>${card(ex)}` : ""}`);
+    if (G.voice) Speech.play(r.intro + " " + r.item.text + (r.refl ? " " + r.refl : "") + (ex ? " Y una oración para este momento. " + ex.text : ""));
+  }, 450);
+}
+function initGuide() {
+  const ASK = { m1: "antes de dormir", m2: "al levantarme", m3: "estoy enojado", m4: "necesito estudiar" };
+  chips($("#gchips"), [...TL, ["m1", "Antes de dormir"], ["m2", "Al levantarme"], ["m3", "Enojo"], ["m4", "Estudio"]], null, v => ask(ASK[v] || TL.find(t => t[0] === v)[1]));
+  bubble("bot", "<p>La paz sea contigo. Cuéntame cómo te sientes o pídeme un pasaje, por ejemplo: «léeme el Salmo 23». Puedo leerte la respuesta en voz alta.</p>");
+  $("#send").onclick = () => ask($("#gin").value);
+  $("#gin").onkeydown = e => { if (e.key === "Enter") ask($("#gin").value); };
+  $("#voiceSw").onclick = e => { G.voice = !G.voice; e.currentTarget.classList.toggle("on", G.voice); e.currentTarget.textContent = G.voice ? "🔈 Voz: sí" : "🔇 Voz: no"; if (!G.voice) Speech.stop(); };
+  $("#mic").onclick = () => {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast("Esta app no permite dictado por voz. Usa el teclado o toca Escuchar."); return; }
+    Speech.stop(); const r = new SR(); r.lang = "es-ES"; r.interimResults = false;
+    r.onresult = e => ask(e.results[0][0].transcript);
+    r.onerror = () => toast("No pude escucharte. Revisa el permiso del micrófono.");
+    r.onend = () => $("#mic").classList.remove("on");
+    try { $("#mic").classList.add("on"); r.start(); } catch (_) { $("#mic").classList.remove("on"); }
+  };
+}
+
+/* ========== 7. NAVEGACIÓN Y EVENTOS ========== */
+function go(t) {
+  Speech.stop();
+  $$(".view").forEach(v => v.classList.toggle("on", v.id === "v-" + t));
+  $$("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === t));
+  if (t === "saved") renderSaved();
+  if (t === "diary") renderDiary();
+  $("#v-" + t).scrollTop = 0;
+}
+document.addEventListener("click", e => {
+  const tab = e.target.closest("[data-tab]"); if (tab) { go(tab.dataset.tab); return; }
+  const b = e.target.closest("[data-act]"); if (!b) return;
+  const a = b.dataset.act, it = ALL[b.dataset.key];
+  if (a === "listen") Speech.play(it.ref + ". " + it.text, b);
+  else if (a === "listenText") Speech.play(b.dataset.text, b);
+  else if (a === "save") toggleFav(b.dataset.key);
+  else if (a === "ave") Rosary.add();
+  else if (a === "aveUndo") Rosary.undo();
+  else if (a === "aveReset") Rosary.reset();
+  else if (a === "sil") Silence.start(+b.dataset.m);
+  else if (a === "silStop") Silence.stop();
+  else if (a === "listenCat") { const m = MOM.find(x => x.id === b.dataset.cat); Speech.play(m.t + ". " + m.items.map(i => i.text).join(" "), b); }
+  else if (a === "prayed") { Streak.mark(); renderHome(); sync(); const n = Streak.n(); toast("¡Dios te bendiga! Racha de " + n + (n === 1 ? " día" : " días")); }
+  else if (a === "dadd") {
+    const v = $("#dtxt").value.trim(); if (!v) { toast("Escribe algo primero"); return; }
+    const L = Diary.get(); L.unshift({ id: Date.now(), t: v, d: new Date().toLocaleDateString("es", { day: "numeric", month: "short" }) });
+    Diary.set(L); renderDiary(); toast("Intención guardada 🙏");
+  }
+  else if (a === "dok") { const L = Diary.get(), e = L.find(x => String(x.id) === b.dataset.id); if (e) { e.ok = !e.ok; Diary.set(L); renderDiary(); if (e.ok) toast("¡Gracias, Señor! 🙏"); } }
+  else if (a === "ddel") { Diary.set(Diary.get().filter(x => String(x.id) !== b.dataset.id)); renderDiary(); }
+  else if (a === "share") share("“" + it.text + "” — " + it.ref + "\n\nLumen · Palabra y oración", it.ref);
+  else if (a === "shareApp") share("Te comparto Lumen, una página con la Palabra, oraciones y una guía que te lee en voz alta." + (/^https?:/.test(location.href) ? "\n" + location.href : ""), "Lumen");
+});
+$("#favTop").onclick = () => go("saved");
+const sizes = [1.08, 1.22, 1.38]; let si = 0;
+$("#fs").onclick = () => { si = (si + 1) % sizes.length; document.documentElement.style.setProperty("--fs", sizes[si] + "rem"); toast("Tamaño de letra " + (si + 1) + " de 3"); };
+$("#q").oninput = e => { F.q = e.target.value; renderBible(); };
+
+renderHome(); drawFilters(); renderBible(); renderPray(); renderLearn(); initGuide(); sync();
+</script>
+</body>
+</html>
